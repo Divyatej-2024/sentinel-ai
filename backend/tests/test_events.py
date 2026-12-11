@@ -95,3 +95,17 @@ def test_time_filters_validate_order_and_timezone(client):
         },
     )
     assert reversed_range.status_code == 422
+
+
+def test_rejects_timezone_free_filter(client):
+    for field in ("start_time", "end_time"):
+        assert client.get("/api/v1/events", params={field: "2026-10-03T12:00:00"}).status_code == 422
+
+
+def test_pagination_returns_distinct_events(client):
+    for day in (1, 2, 3):
+        assert client.post("/api/v1/events", json=payload(timestamp=f"2026-10-0{day}T12:00:00Z")).status_code == 201
+    first = client.get("/api/v1/events", params={"limit": 1, "offset": 0}).json()
+    second = client.get("/api/v1/events", params={"limit": 1, "offset": 1}).json()
+    assert len(first) == len(second) == 1
+    assert first[0]["event_id"] != second[0]["event_id"]
